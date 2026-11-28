@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Results - IVF Pregnancy Prediction{% endblock %}
+
+{% block content %}
+<div class="page-title fade-in-up">
+    <h1><i class="fas fa-chart-bar"></i> Batch Processing Results</h1>
+    <p>Results for CSV file: <strong>{{ filename }}</strong></p>
+    <p class="timestamp">Processed on: {{ timestamp }}</p>
+</div>
+
+<!-- Statistics Card -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-chart-pie"></i> Summary Statistics</h2>
+    </div>
+    
+    <div class="stats-grid">
+        <div class="stat-card total">
+            <div class="stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ statistics.total_cases }}</h3>
+                <p>Total Cases</p>
+            </div>
+        </div>
+        
+        <div class="stat-card success">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ statistics.successful_predictions }}</h3>
+                <p>Predicted Success</p>
+            </div>
+        </div>
+        
+        <div class="stat-card failure">
+            <div class="stat-icon">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ statistics.failed_predictions }}</h3>
+                <p>Predicted Failure</p>
+            </div>
+        </div>
+        
+        <div class="stat-card rate">
+            <div class="stat-icon">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ statistics.success_rate }}%</h3>
+                <p>Success Rate</p>
+            </div>
+        </div>
+        
+        {% if statistics.error_predictions > 0 %}
+        <div class="stat-card error">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ statistics.error_predictions }}</h3>
+                <p>Processing Errors</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Results Table -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-table"></i> Detailed Results</h2>
+        <div class="filter-controls">
+            <button class="filter-btn active" onclick="filterResults('all')">All</button>
+            <button class="filter-btn" onclick="filterResults('success')">Success</button>
+            <button class="filter-btn" onclick="filterResults('failure')">Failure</button>
+            {% if statistics.error_predictions > 0 %}
+            <button class="filter-btn" onclick="filterResults('error')">Errors</button>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="table-container">
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th>Row</th>
+                    <th>Wife's Age</th>
+                    <th>Husband's Age</th>
+                    <th>AMH</th>
+                    <th>BMI</th>
+                    <th>Prediction</th>
+                    <th>Confidence</th>
+                    <th>Success Prob.</th>
+                    <th>Failure Prob.</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in results %}
+                <tr class="result-row {{ 'success' if result.prediction == 1 else ('failure' if result.prediction == 0 else 'error') }}">
+                    <td class="row-number">{{ result.row_index }}</td>
+                    <td>{{ "%.1f"|format(result.patient_data["Wife's age"]) if result.patient_data["Wife's age"] is not none else '-' }}</td>
+                    <td>{{ "%.1f"|format(result.patient_data["Husband's age"]) if result.patient_data["Husband's age"] is not none else '-' }}</td>
+                    <td>{{ "%.2f"|format(result.patient_data.amh) if result.patient_data.amh is not none and result.patient_data.amh == result.patient_data.amh else '-' }}</td>
+                    <td>{{ "%.1f"|format(result.patient_data.BMI) if result.patient_data.BMI is not none and result.patient_data.BMI == result.patient_data.BMI else '-' }}</td>
+                    <td class="prediction-cell">
+                        {% if result.prediction == 1 %}
+                            <span class="prediction-badge success">
+                                <i class="fas fa-check-circle"></i> Success
+                            </span>
+                        {% elif result.prediction == 0 %}
+                            <span class="prediction-badge failure">
+                                <i class="fas fa-times-circle"></i> Failure
+                            </span>
+                        {% else %}
+                            <span class="prediction-badge error">
+                                <i class="fas fa-exclamation-triangle"></i> Error
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="confidence-cell">
+                        {% if result.confidence %}
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: {{ (result.confidence * 100)|round }}%"></div>
+                                <span class="confidence-text">{{ "%.1f"|format(result.confidence * 100) }}%</span>
+                            </div>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="probability-cell">
+                        {% if result.success_probability is not none %}
+                            <span class="probability success-prob">{{ "%.3f"|format(result.success_probability) }}</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="probability-cell">
+                        {% if result.failure_probability is not none %}
+                            <span class="probability failure-prob">{{ "%.3f"|format(result.failure_probability) }}</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Export Options -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-download"></i> Export Results</h2>
+    </div>
+    
+    <div class="export-options">
+        <button class="btn btn-secondary" onclick="exportToCSV()">
+            <i class="fas fa-file-csv"></i> Export to CSV
+        </button>
+        <button class="btn btn-secondary" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Results
+        </button>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Process Another File
+        </a>
+    </div>
+</div>
+
+<!-- Warning -->
+<div class="warning-card">
+    <h4 style="color: #856404; margin-bottom: 0.5rem;">
+        <i class="fas fa-exclamation-triangle"></i> Important Warning
+    </h4>
+    <p style="color: #856404; margin: 0;">
+        These predictions are for auxiliary analysis only and do not replace medical consultation. 
+        Always consult with a specialist before making medical decisions.
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Filter functionality
+function filterResults(filter) {
+    const rows = document.querySelectorAll('.result-row');
+    const buttons = document.querySelectorAll('.filter-btn');
+    
+    // Update active button
+    buttons.forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    // Show/hide rows
+    rows.forEach(row => {
+        if (filter === 'all') {
+            row.style.display = '';
+        } else {
+            if (row.classList.contains(filter)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        }
+    });
+}
+
+// Export to CSV
+function exportToCSV() {
+    const table = document.querySelector('.results-table');
+    const rows = table.querySelectorAll('tr:not([style*="display: none"])');
+    let csv = [];
+    
+    // Headers
+    const headers = [];
+    rows[0].querySelectorAll('th').forEach(header => {
+        headers.push('"' + header.textContent.trim() + '"');
+    });
+    csv.push(headers.join(';'));
+    
+    // Data rows
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (row.style.display !== 'none') {
+            const cells = [];
+            row.querySelectorAll('td').forEach((cell, index) => {
+                let text = cell.textContent.trim();
+                // Clean prediction text
+                if (index === 5) { // Prediction column
+                    text = text.replace(/Success|Failure|Error/g, match => match);
+                }
+                cells.push('"' + text + '"');
+            });
+            csv.push(cells.join(';'));
+        }
+    }
+    
+    // Download
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'ivf_predictions_results.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Print styles
+window.addEventListener('beforeprint', function() {
+    document.body.classList.add('printing');
+});
+
+window.addEventListener('afterprint', function() {
+    document.body.classList.remove('printing');
+});
+</script>
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

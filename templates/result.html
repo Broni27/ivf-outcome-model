@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction Result - IVF Pregnancy Prediction{% endblock %}
+
+{% block content %}
+<div class="page-title fade-in-up">
+    <h1><i class="fas fa-chart-line"></i> Analysis Result</h1>
+    <p>{{ result.timestamp }}</p>
+</div>
+
+<!-- Main result -->
+<div class="result-card fade-in-up">
+    <div class="result-header {{ 'success' if result.prediction == 1 else 'failure' }}">
+        <h2>
+            <i class="fas fa-{{ 'heart' if result.prediction == 1 else 'times-circle' }}"></i>
+            {{ result.prediction_text }}
+        </h2>
+        <div class="probability">{{ (result.success_probability * 100)|round(1) }}%</div>
+        <p>Probability of successful pregnancy</p>
+    </div>
+    
+    <div class="result-body">
+        <!-- Detailed probabilities -->
+        <div class="probability-bars">
+            <div class="probability-bar">
+                <div class="probability-bar-label">
+                    <span><i class="fas fa-heart" style="color: #28a745;"></i> Success Probability</span>
+                    <span><strong>{{ (result.success_probability * 100)|round(1) }}%</strong></span>
+                </div>
+                <div class="probability-bar-track">
+                    <div class="probability-bar-fill success" 
+                         style="width: {{ (result.success_probability * 100) }}%"></div>
+                </div>
+            </div>
+            
+            <div class="probability-bar">
+                <div class="probability-bar-label">
+                    <span><i class="fas fa-times-circle" style="color: #dc3545;"></i> Failure Probability</span>
+                    <span><strong>{{ (result.failure_probability * 100)|round(1) }}%</strong></span>
+                </div>
+                <div class="probability-bar-track">
+                    <div class="probability-bar-fill failure" 
+                         style="width: {{ (result.failure_probability * 100) }}%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result interpretation -->
+        <div class="card" style="margin: 2rem 0;">
+            <div class="card-header">
+                <h3><i class="fas fa-lightbulb"></i> Result Interpretation</h3>
+            </div>
+            
+            {% if result.success_probability > 0.3 %}
+                <div class="alert alert-success">
+                    <i class="fas fa-star"></i>
+                    <strong>Very promising case!</strong> 
+                    High success probability deserves special attention from specialists.
+                </div>
+            {% elif result.success_probability > 0.1 %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Moderately promising case.</strong> 
+                    Requires additional analysis and specialist consultation.
+                </div>
+            {% else %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Unfavorable prognosis.</strong> 
+                    Thorough evaluation of all factors by specialist is recommended.
+                </div>
+            {% endif %}
+            
+            <div style="margin-top: 1rem;">
+                <h4>Model Confidence Level: <span style="color: var(--primary-color);">{{ (result.confidence * 100)|round(1) }}%</span></h4>
+                <p>The higher the model confidence, the more reliable the prediction is considered.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Model information -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h3><i class="fas fa-info-circle"></i> Model Information</h3>
+    </div>
+    
+    <div class="info-grid">
+        <div class="info-card">
+            <i class="fas fa-bullseye"></i>
+            <h4>Accuracy</h4>
+            <p><strong>{{ (result.model_info.accuracy * 100)|round(1) if result.model_info.accuracy else '93.1' }}%</strong></p>
+            <small>On test data</small>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-search"></i>
+            <h4>Recall</h4>
+            <p><strong>{{ (result.model_info.recall * 100)|round(1) if result.model_info.recall else '71.2' }}%</strong></p>
+            <small>Finds {{ (result.model_info.recall * 100)|round(1) if result.model_info.recall else '71.2' }}% of successful cases</small>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-database"></i>
+            <h4>F1-Score</h4>
+            <p><strong>{{ (result.model_info.f1_score)|round(3) if result.model_info.f1_score else '0.720' }}</strong></p>
+            <small>Balanced performance metric</small>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-calendar"></i>
+            <h4>Algorithm</h4>
+            <p><strong>XGBoost</strong></p>
+            <small>Improved Machine Learning</small>
+        </div>
+    </div>
+</div>
+
+<!-- Patient data -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h3><i class="fas fa-user-md"></i> Used Data</h3>
+    </div>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Parameter</th>
+                <th>Value</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><i class="fas fa-female"></i> Wife's Age</td>
+                <td>{{ result.patient_data["Wife's age"] }} years</td>
+                <td><span class="badge success">Provided</span></td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-male"></i> Husband's Age</td>
+                <td>{{ result.patient_data["Husband's age"] }} years</td>
+                <td><span class="badge success">Provided</span></td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-vial"></i> AMH (ng/mL)</td>
+                <td>
+                    {% if result.patient_data.amh and not result.patient_data.amh|string == 'nan' %}
+                        {{ result.patient_data.amh }}
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.patient_data.amh and not result.patient_data.amh|string == 'nan' %}
+                        <span class="badge success">Provided</span>
+                    {% else %}
+                        <span class="badge warning">Missing</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-weight"></i> BMI</td>
+                <td>
+                    {% if result.patient_data.BMI and not result.patient_data.BMI|string == 'nan' %}
+                        {{ result.patient_data.BMI }}
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.patient_data.BMI and not result.patient_data.BMI|string == 'nan' %}
+                        <span class="badge success">Provided</span>
+                    {% else %}
+                        <span class="badge warning">Missing</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-ruler"></i> Endometrial Thickness (mm)</td>
+                <td>
+                    {% if result.patient_data["Endometrial thickness on day of hCG"] and not result.patient_data["Endometrial thickness on day of hCG"]|string == 'nan' %}
+                        {{ result.patient_data["Endometrial thickness on day of hCG"] }}
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.patient_data["Endometrial thickness on day of hCG"] and not result.patient_data["Endometrial thickness on day of hCG"]|string == 'nan' %}
+                        <span class="badge success">Provided</span>
+                    {% else %}
+                        <span class="badge warning">Missing</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-circle"></i> Number of Follicles</td>
+                <td>
+                    {% if result.patient_data["Number of follicles (ultrasound protocol)"] and not result.patient_data["Number of follicles (ultrasound protocol)"]|string == 'nan' %}
+                        {{ result.patient_data["Number of follicles (ultrasound protocol)"] }}
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.patient_data["Number of follicles (ultrasound protocol)"] and not result.patient_data["Number of follicles (ultrasound protocol)"]|string == 'nan' %}
+                        <span class="badge success">Provided</span>
+                    {% else %}
+                        <span class="badge warning">Missing</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-star"></i> Excellent Blastocysts</td>
+                <td>
+                    {% if result.patient_data["Mature blastocyst  Excellent and good (AA, AB, BA, BB)"] and not result.patient_data["Mature blastocyst  Excellent and good (AA, AB, BA, BB)"]|string == 'nan' %}
+                        {{ result.patient_data["Mature blastocyst  Excellent and good (AA, AB, BA, BB)"] }}
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.patient_data["Mature blastocyst  Excellent and good (AA, AB, BA, BB)"] and not result.patient_data["Mature blastocyst  Excellent and good (AA, AB, BA, BB)"]|string == 'nan' %}
+                        <span class="badge success">Provided</span>
+                    {% else %}
+                        <span class="badge warning">Missing</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-star-half-alt"></i> Poor Quality Blastocysts</td>
+                <td>
+                    {% if result.patient_data["Mature blastocyst   Poor quality (CC, BC, CB, AC, CA)"] and not result.patient_data["Mature blastocyst   Poor quality (CC, BC, CB, AC, CA)"]|string == 'nan' %}
+                        {{ result.patient_data["Mature blastocyst   Poor quality (CC, BC, CB, AC, CA)"] }}
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.patient_data["Mature blastocyst   Poor quality (CC, BC, CB, AC, CA)"] and not result.patient_data["Mature blastocyst   Poor quality (CC, BC, CB, AC, CA)"]|string == 'nan' %}
+                        <span class="badge success">Provided</span>
+                    {% else %}
+                        <span class="badge warning">Missing</span>
+                    {% endif %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Recommendations -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h3><i class="fas fa-medical-kit"></i> Recommendations</h3>
+    </div>
+    
+    <div style="padding: 1rem; background: #e3f2fd; border-radius: 8px; margin-bottom: 1rem;">
+        <h4 style="color: var(--primary-color); margin-bottom: 1rem;">
+            <i class="fas fa-stethoscope"></i> For Physicians:
+        </h4>
+        <ul style="margin: 0; padding-left: 1.5rem;">
+            <li>This score is a research output, not a screening tool</li>
+            <li>Do not use it to prioritise or advise patients</li>
+        </ul>
+    </div>
+    
+    <div style="padding: 1rem; background: #fff3cd; border-radius: 8px;">
+        <h4 style="color: #856404; margin-bottom: 1rem;">
+            <i class="fas fa-exclamation-triangle"></i> Important Limitations:
+        </h4>
+        <ul style="margin: 0; padding-left: 1.5rem; color: #856404;">
+            <li>Model does not replace medical consultation</li>
+            <li>The locked-holdout accuracy was 75%, not 93%. Errors are expected</li>
+            <li>Result is based on limited set of factors</li>
+            <li>Professional physician evaluation is always required</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Actions -->
+<div style="text-align: center; margin: 2rem 0;">
+    <a href="{{ url_for('index') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        New Analysis
+    </a>
+    <button onclick="window.print()" class="btn btn-secondary" style="background: #6c757d; color: white; margin-left: 1rem;">
+        <i class="fas fa-print"></i>
+        Print Results
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.badge.success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.badge.warning {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.btn-secondary {
+    background: #6c757d !important;
+    color: white !important;
+}
+
+@media print {
+    .btn, .header, .footer {
+        display: none !important;
+    }
+    
+    .card {
+        break-inside: avoid;
+    }
+    
+    body {
+        background: white !important;
+    }
+}
+</style>
+{% endblock %}

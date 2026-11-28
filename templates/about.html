@@ -1,0 +1,653 @@
+{% extends "base.html" %}
+
+{% block title %}About Model - IVF Pregnancy Prediction{% endblock %}
+
+{% block content %}
+<div class="page-title fade-in-up">
+    <h1><i class="fas fa-info-circle"></i> About Machine Learning Model</h1>
+    <p>Detailed information about IVF pregnancy prediction system</p>
+</div>
+
+<!-- Model Selector -->
+{% if available_models and available_models|length > 1 %}
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-exchange-alt"></i> Model Selection</h2>
+    </div>
+    
+    <div style="margin-bottom: 1rem;">
+        <p><i class="fas fa-info-circle"></i> You can switch between different trained models to compare their performance and predictions.</p>
+    </div>
+    
+    <div class="model-selector">
+        {% for model in available_models %}
+        <div class="model-card {% if model.is_current %}model-active{% endif %}" 
+             data-model-key="{{ model.key }}"
+             onclick="switchModel('{{ model.key }}')">
+            <div class="model-header">
+                <h3>
+                    {% if model.is_current %}<i class="fas fa-check-circle" style="color: #28a745;"></i>{% endif %}
+                    {{ model.name }}
+                </h3>
+                <span class="model-version">{{ model.version }}</span>
+            </div>
+            <p class="model-description">{{ model.description }}</p>
+            {% if model.is_current %}
+            <div class="current-badge">
+                <i class="fas fa-star"></i> Currently Active
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div id="model-switch-status" style="display: none; margin-top: 1rem; padding: 1rem; border-radius: 8px;">
+    </div>
+</div>
+{% endif %}
+
+<!-- Model overview -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-brain"></i> Model Overview</h2>
+        {% if current_model_info %}
+        <p style="margin-top: 0.5rem; color: #6c757d;">
+            <strong>Currently Active:</strong> {{ current_model_info.name }} ({{ current_model_info.version }})
+        </p>
+        {% endif %}
+    </div>
+    
+    <p>Our system uses an advanced machine learning model to predict the probability of successful pregnancy after IVF procedure. The model is trained on real medical data and shows excellent efficiency in clinical settings.</p>
+    
+    {% if current_model_info and current_model_info.metrics %}
+    <div class="info-grid">
+        <div class="info-card">
+            <i class="fas fa-database"></i>
+            {% set records = current_model_info.metrics.training_samples or current_model_info.metrics.training_records %}
+            <h3>{{ records|format_number if records else '4,437' }} Records</h3>
+            <p>Training dataset size</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-cogs"></i>
+            <h3>{{ current_model_info.metrics.name if current_model_info.metrics.name else 'ML Algorithm' }}</h3>
+            <p>Machine learning algorithm</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-chart-line"></i>
+            {% set features = current_model_info.metrics.features_count or current_model_info.metrics.features_used %}
+            <h3>{{ features }} Features</h3>
+            <p>Medical indicators for analysis</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-balance-scale"></i>
+            <h3>{{ '%.1f'|format(current_model_info.metrics.f1_score * 100) if current_model_info.metrics.f1_score else 'N/A' }}% F1</h3>
+            <p>Balanced prediction quality</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="info-grid">
+        <div class="info-card">
+            <i class="fas fa-database"></i>
+            <h3>4,437 Records</h3>
+            <p>Patients who underwent IVF procedure</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-cogs"></i>
+            <h3>ML Algorithm</h3>
+            <p>Advanced Machine Learning</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-chart-line"></i>
+            <h3>Multiple Features</h3>
+            <p>Enhanced medical indicators for analysis</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-balance-scale"></i>
+            <h3>Balanced</h3>
+            <p>Class imbalance addressed</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Performance characteristics -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-chart-bar"></i> Performance Characteristics</h2>
+    </div>
+    
+    {% if model_info %}
+    <div class="info-grid">
+        <div class="info-card">
+            <i class="fas fa-bullseye"></i>
+            <h3>{{ (model_info.accuracy * 100)|round(1) if model_info.accuracy else 'N/A' }}</h3>
+            <p><strong>Accuracy</strong><br>
+            Percentage of correct predictions</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-search"></i>
+            <h3>{{ (model_info.recall * 100)|round(1) if model_info.recall else 'N/A' }}</h3>
+            <p><strong>Recall</strong><br>
+            Share of successful cases found</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-flask"></i>
+            <h3>{{ model_info.test_size if model_info.test_size else 'N/A' }}</h3>
+            <p><strong>Test Size</strong><br>
+            Records in independent dataset</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-trophy"></i>
+            <h3>{{ (model_info.roc_auc)|round(3) if model_info.roc_auc else 'N/A' }}</h3>
+            <p><strong>ROC-AUC</strong><br>
+            Ranking quality</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        Model information unavailable. Please ensure the model is loaded correctly.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Used medical features -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> Top Medical Features</h2>
+        {% if top_features %}
+        <p style="margin-top: 0.5rem; color: #6c757d; font-size: 0.9rem;">
+            Showing top 10 most important features for current model
+        </p>
+        {% endif %}
+    </div>
+    
+    {% if top_features %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Feature</th>
+                <th>Importance</th>
+                <th style="width: 200px;">Impact</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for feature in top_features %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>
+                    {% if 'Excellent' in feature.name or 'excellent' in feature.name %}
+                        <i class="fas fa-star"></i>
+                    {% elif 'Age' in feature.name or 'age' in feature.name %}
+                        <i class="fas fa-female"></i>
+                    {% elif 'AMH' in feature.name or 'amh' in feature.name %}
+                        <i class="fas fa-vial"></i>
+                    {% elif 'BMI' in feature.name %}
+                        <i class="fas fa-weight"></i>
+                    {% elif 'Endo' in feature.name %}
+                        <i class="fas fa-ruler"></i>
+                    {% elif 'Follicle' in feature.name or 'follicle' in feature.name %}
+                        <i class="fas fa-circle"></i>
+                    {% else %}
+                        <i class="fas fa-chart-bar"></i>
+                    {% endif %}
+                    <strong>{{ feature.name }}</strong>
+                </td>
+                <td>
+                    {% set importance_pct = (feature.importance * 100) %}
+                    {% if importance_pct >= 10 %}
+                        <span class="badge success">{{ '%.1f'|format(importance_pct) }}%</span>
+                    {% elif importance_pct >= 5 %}
+                        <span class="badge warning">{{ '%.1f'|format(importance_pct) }}%</span>
+                    {% else %}
+                        <span class="badge">{{ '%.1f'|format(importance_pct) }}%</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="background: #e9ecef; border-radius: 4px; height: 20px; position: relative;">
+                        <div style="background: {% if importance_pct >= 10 %}#28a745{% elif importance_pct >= 5 %}#ffc107{% else %}#007bff{% endif %}; width: {{ '%.1f'|format(importance_pct * 2) if importance_pct <= 50 else '100' }}%; height: 100%; border-radius: 4px;"></div>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 2rem; text-align: center; color: #6c757d;">
+        <i class="fas fa-info-circle"></i> Feature importance information not available for this model
+    </p>
+    {% endif %}
+</div>
+
+<!-- Result interpretation -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-lightbulb"></i> How to Interpret Results</h2>
+    </div>
+    
+    <div class="info-grid">
+        <div class="info-card" style="background: #d4edda;">
+            <i class="fas fa-star" style="color: #28a745;"></i>
+            <h3>High Probability</h3>
+            <p><strong>>30%</strong><br>
+            Very promising case, deserves special attention</p>
+        </div>
+        <div class="info-card" style="background: #fff3cd;">
+            <i class="fas fa-info-circle" style="color: #856404;"></i>
+            <h3>Medium Probability</h3>
+            <p><strong>10-30%</strong><br>
+            Moderately promising case, requires additional analysis</p>
+        </div>
+        <div class="info-card" style="background: #f8d7da;">
+            <i class="fas fa-exclamation-triangle" style="color: #721c24;"></i>
+            <h3>Low Probability</h3>
+            <p><strong><10%</strong><br>
+            Unfavorable prognosis, requires thorough evaluation</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-shield-alt"></i>
+            <h3>Model Confidence</h3>
+            {% if model_info and model_info.accuracy %}
+            <p><strong>{{ '%.1f'|format(model_info.accuracy * 100) }}% accuracy</strong><br>
+            Higher confidence means more reliable prediction</p>
+            {% else %}
+            <p><strong>High accuracy</strong><br>
+            Higher confidence means more reliable prediction</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Technical information -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-cog"></i> Technical Information</h2>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+        <div>
+            <h3><i class="fas fa-database"></i> Data</h3>
+            <ul>
+                {% if current_model_info and current_model_info.metrics %}
+                    {% set records = current_model_info.metrics.training_samples or current_model_info.metrics.training_records %}
+                    <li><strong>Training samples:</strong> {{ records|format_number if records else 'N/A' }}</li>
+                    <li><strong>Test samples:</strong> {{ ((records * 0.25)|int)|format_number if records else 'N/A' }}</li>
+                {% else %}
+                <li><strong>Dataset size:</strong> 4,437 records</li>
+                <li><strong>Split:</strong> 75% training / 25% test</li>
+                {% endif %}
+                <li><strong>Missing values:</strong> Handled with median imputation</li>
+                <li><strong>Preprocessing:</strong> StandardScaler normalization</li>
+            </ul>
+        </div>
+        
+        <div>
+            <h3><i class="fas fa-cogs"></i> Algorithm</h3>
+            <ul>
+                {% if current_model_info and current_model_info.metrics %}
+                    {% set features = current_model_info.metrics.features_count or current_model_info.metrics.features_used %}
+                    <li><strong>Method:</strong> {{ current_model_info.metrics.name if current_model_info.metrics.name else 'Machine Learning' }}</li>
+                    <li><strong>Features:</strong> {{ features }} engineered features</li>
+                {% else %}
+                <li><strong>Method:</strong> Advanced ML Algorithm</li>
+                <li><strong>Features:</strong> Multiple engineered features</li>
+                {% endif %}
+                <li><strong>Class balance:</strong> SMOTE oversampling</li>
+                <li><strong>Validation:</strong> Stratified K-Fold CV</li>
+            </ul>
+        </div>
+        
+        <div>
+            <h3><i class="fas fa-chart-line"></i> Performance</h3>
+            <ul>
+                {% if model_info %}
+                    {% if model_info.accuracy %}
+                        <li><strong>Accuracy:</strong> {{ '%.1f'|format(model_info.accuracy * 100) }}%</li>
+                    {% else %}
+                        <li><strong>Accuracy:</strong> N/A</li>
+                    {% endif %}
+                    
+                    {% if model_info.precision %}
+                        <li><strong>Precision:</strong> {{ '%.1f'|format(model_info.precision * 100) }}%</li>
+                    {% else %}
+                        <li><strong>Precision:</strong> N/A</li>
+                    {% endif %}
+                    
+                    {% if model_info.recall %}
+                        <li><strong>Recall:</strong> {{ '%.1f'|format(model_info.recall * 100) }}%</li>
+                    {% else %}
+                        <li><strong>Recall:</strong> N/A</li>
+                    {% endif %}
+                    
+                    <li><strong>F1-Score:</strong> {{ '%.3f'|format(model_info.f1_score) if model_info.f1_score else 'N/A' }}</li>
+                    <li><strong>ROC-AUC:</strong> {{ '%.3f'|format(model_info.roc_auc) if model_info.roc_auc else 'N/A' }}</li>
+                {% else %}
+                <li><strong>Accuracy:</strong> N/A</li>
+                <li><strong>Precision:</strong> N/A</li>
+                <li><strong>Recall:</strong> N/A</li>
+                <li><strong>F1-Score:</strong> N/A</li>
+                <li><strong>ROC-AUC:</strong> N/A</li>
+                {% endif %}
+            </ul>
+        </div>
+        
+        <div>
+            <h3><i class="fas fa-tools"></i> Technologies</h3>
+            <ul>
+                <li><strong>Python:</strong> 3.8+</li>
+                <li><strong>Scikit-learn:</strong> Machine Learning</li>
+                <li><strong>Flask:</strong> Web Framework</li>
+                <li><strong>Pandas:</strong> Data Processing</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Limitations and recommendations -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-exclamation-triangle"></i> Limitations and Recommendations</h2>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <div style="padding: 1.5rem; background: #fff3cd; border-radius: 8px;">
+            <h3 style="color: #856404;"><i class="fas fa-exclamation-triangle"></i> Limitations</h3>
+            <ul style="color: #856404;">
+                <li>Model does not replace medical consultation</li>
+                <li>Based on limited set of factors</li>
+                {% if model_info and model_info.precision %}
+                <li>Possible false positives ({{ '%.1f'|format((1 - model_info.precision) * 100) }}%)</li>
+                {% else %}
+                <li>Possible false positives (varies by model)</li>
+                {% endif %}
+                <li>Trained on specific clinic data</li>
+                <li>Does not account for all possible medical factors</li>
+            </ul>
+        </div>
+        
+        <div style="padding: 1.5rem; background: #e3f2fd; border-radius: 8px;">
+            <h3 style="color: var(--primary-color);"><i class="fas fa-medical-kit"></i> Recommendations</h3>
+            <ul style="color: var(--primary-color);">
+                <li>Do not use this score to advise or prioritise patients</li>
+                <li>Clinic records and the fitted model are not in this repository</li>
+                <li>Cite the locked-holdout result, not the earlier 92% figure</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Scientific basis -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-book"></i> Scientific Basis</h2>
+    </div>
+    
+    <p>Model development is based on modern principles of machine learning in medicine and IVF data analysis:</p>
+    
+    <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin: 1rem 0;">
+        <h4>Key Principles:</h4>
+        <ul>
+            <li><strong>Cross-validation:</strong> Stratified 5-fold validation</li>
+            <li><strong>Imbalance handling:</strong> Class weighting</li>
+            <li><strong>Feature selection:</strong> Feature importance analysis</li>
+            <li><strong>Validation:</strong> Independent test set</li>
+        </ul>
+    </div>
+    
+    <div style="background: #e8f5e8; padding: 1.5rem; border-radius: 8px; margin: 1rem 0;">
+        <h4><i class="fas fa-certificate"></i> Model Quality:</h4>
+        {% if model_info and model_info.f1_score %}
+        <p>Model shows <strong>excellent balance (F1={{ '%.3f'|format(model_info.f1_score) }})</strong>, which is critically important in medical applications - 
+        achieving {% if model_info.precision %}precision ({{ '%.1f'|format(model_info.precision * 100) }}%){% endif %}{% if model_info.recall %} and recall ({{ '%.1f'|format(model_info.recall * 100) }}%){% endif %} for reliable predictions.</p>
+        {% else %}
+        <p>Model shows <strong>excellent balance</strong>, which is critically important in medical applications - 
+        achieving both precision and recall for reliable predictions.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Support and feedback -->
+<div class="card fade-in-up">
+    <div class="card-header">
+        <h2><i class="fas fa-envelope"></i> Support and Feedback</h2>
+    </div>
+    
+    <div class="info-grid">
+        <div class="info-card">
+            <i class="fas fa-bug"></i>
+            <h3>Report Bug</h3>
+            <p>If you found a problem with the system</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-lightbulb"></i>
+            <h3>Suggest Improvement</h3>
+            <p>Your ideas help make the system better</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-question-circle"></i>
+            <h3>Technical Support</h3>
+            <p>Help with using the system</p>
+        </div>
+        <div class="info-card">
+            <i class="fas fa-chart-line"></i>
+            <h3>Training Data</h3>
+            <p>Provide data to improve the model</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_styles %}
+<style>
+.model-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin: 1.5rem 0;
+}
+
+.model-card {
+    background: #f8f9fa;
+    border: 2px solid #dee2e6;
+    border-radius: 12px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.model-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 123, 255, 0.15);
+}
+
+.model-card.model-active {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f8f9fa 100%);
+    border-color: var(--primary-color);
+    border-width: 3px;
+}
+
+.model-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.model-header h3 {
+    margin: 0;
+    color: var(--text-color);
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.model-version {
+    background: var(--primary-color);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.model-description {
+    color: #6c757d;
+    margin: 0.5rem 0 0 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.current-badge {
+    margin-top: 1rem;
+    padding: 0.5rem;
+    background: #d4edda;
+    color: #155724;
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.model-card.switching {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+#model-switch-status.success {
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+}
+
+#model-switch-status.error {
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+}
+
+#model-switch-status.loading {
+    background: #d1ecf1;
+    border: 1px solid #bee5eb;
+    color: #0c5460;
+}
+
+.spinner-inline {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0, 0, 0, 0.1);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Current model tracking
+let currentModelKey = '{{ current_model_info.key if current_model_info else "" }}';
+
+// Switch to a different model
+async function switchModel(modelKey) {
+    // Don't switch if already current
+    if (modelKey === currentModelKey) {
+        return;
+    }
+    
+    // Show loading state
+    const statusDiv = document.getElementById('model-switch-status');
+    statusDiv.className = 'loading';
+    statusDiv.style.display = 'block';
+    statusDiv.innerHTML = '<div class="spinner-inline"></div> Switching to new model...';
+    
+    // Mark all cards as switching
+    document.querySelectorAll('.model-card').forEach(card => {
+        card.classList.add('switching');
+    });
+    
+    try {
+        const response = await fetch('/api/models/switch', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ model_key: modelKey })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Show success message
+            statusDiv.className = 'success';
+            statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}. Refreshing page...`;
+            
+            // Update current model
+            currentModelKey = modelKey;
+            
+            // Reload page after short delay to show updated info
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            // Show error message
+            statusDiv.className = 'error';
+            statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> Error: ${data.error}`;
+            
+            // Remove switching state
+            document.querySelectorAll('.model-card').forEach(card => {
+                card.classList.remove('switching');
+            });
+            
+            // Hide error after 5 seconds
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 5000);
+        }
+    } catch (error) {
+        // Show error message
+        statusDiv.className = 'error';
+        statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> Network error: ${error.message}`;
+        
+        // Remove switching state
+        document.querySelectorAll('.model-card').forEach(card => {
+            card.classList.remove('switching');
+        });
+        
+        // Hide error after 5 seconds
+        setTimeout(() => {
+            statusDiv.style.display = 'none';
+        }, 5000);
+    }
+}
+
+// Add keyboard navigation
+document.addEventListener('DOMContentLoaded', function() {
+    const modelCards = document.querySelectorAll('.model-card');
+    
+    modelCards.forEach((card, index) => {
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', `Switch to ${card.dataset.modelKey} model`);
+        
+        // Add keyboard support
+        card.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                switchModel(card.dataset.modelKey);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

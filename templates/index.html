@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}IVF desk{% endblock %}
+
+{% block page %}
+<div class="app-shell">
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('index') }}">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span data-i18n="brand">IVF desk</span>
+        </a>
+
+        <div class="view-switch" role="tablist" aria-label="Workspace">
+            <button type="button" class="view-tab is-active" data-view="predict" role="tab" aria-selected="true">
+                <span data-i18n="tabPredict">Single case</span>
+            </button>
+            <button type="button" class="view-tab" data-view="batch" role="tab" aria-selected="false">
+                <span data-i18n="tabBatch">Batch CSV</span>
+            </button>
+        </div>
+
+        <div class="topbar-actions">
+            <div class="lang-switch" role="group" aria-label="Language">
+                <button type="button" data-lang="en" class="is-active">EN</button>
+                <button type="button" data-lang="ru">RU</button>
+            </div>
+            <button type="button" class="icon-button" id="open-settings" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-i18n="settings">Settings</span>
+            </button>
+        </div>
+    </header>
+
+    <section class="ribbon" id="ribbon" aria-live="polite">
+        <div class="ribbon-model">
+            <span class="eyebrow" data-i18n="activeModel">Active model</span>
+            <strong id="ribbon-name">—</strong>
+            <span class="version-pill" id="ribbon-version"></span>
+        </div>
+        <dl class="ribbon-stats">
+            <div><dt data-i18n="metricAuc">ROC-AUC</dt><dd id="stat-auc">—</dd></div>
+            <div><dt data-i18n="metricF1">F1</dt><dd id="stat-f1">—</dd></div>
+            <div><dt data-i18n="metricAccuracy">Accuracy</dt><dd id="stat-acc">—</dd></div>
+            <div><dt data-i18n="metricRecall">Recall</dt><dd id="stat-recall">—</dd></div>
+        </dl>
+    </section>
+
+    <main class="workspace">
+        <section class="view is-visible" id="view-predict" data-view-panel="predict">
+            <form class="case-form" id="case-form" novalidate>
+                <div class="form-head">
+                    <h1 data-i18n="formTitle">New case</h1>
+                    <p data-i18n="formLead">Two ages are required. Leave a field empty when the value was not measured.</p>
+                </div>
+                <div class="field-grid">
+                    <label class="field">
+                        <span data-i18n="wifeAge">Woman's age</span>
+                        <input id="wife_age" name="wife_age" type="number" min="18" max="55" step="0.1" required inputmode="decimal">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="husbandAge">Partner's age</span>
+                        <input id="husband_age" name="husband_age" type="number" min="18" max="80" step="0.1" required inputmode="decimal">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="amh">AMH, ng/mL</span>
+                        <input id="amh" name="amh" type="number" min="0" max="30" step="0.01" inputmode="decimal">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="bmi">BMI</span>
+                        <input id="bmi" name="bmi" type="number" min="12" max="60" step="0.1" inputmode="decimal">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="endo">Endometrium, mm</span>
+                        <input id="endometrial_thickness" name="endometrial_thickness" type="number" min="0" max="30" step="0.1" inputmode="decimal">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="follicles">Follicles</span>
+                        <input id="follicles" name="follicles" type="number" min="0" max="60" step="1" inputmode="numeric">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="excellent">Excellent blastocysts</span>
+                        <input id="excellent_blastocysts" name="excellent_blastocysts" type="number" min="0" max="30" step="1" inputmode="numeric">
+                    </label>
+                    <label class="field">
+                        <span data-i18n="poor">Poor blastocysts</span>
+                        <input id="poor_blastocysts" name="poor_blastocysts" type="number" min="0" max="30" step="1" inputmode="numeric">
+                    </label>
+                </div>
+                <p class="form-error" id="form-error" hidden></p>
+                <div class="form-actions">
+                    <button type="submit" class="primary" id="predict-button">
+                        <span data-i18n="predict">Estimate</span>
+                    </button>
+                    <button type="button" class="ghost" id="clear-form" data-i18n="clear">Clear</button>
+                </div>
+            </form>
+
+            <section class="stage" id="stage" aria-live="polite">
+                <div class="stage-empty" id="stage-empty">
+                    <div class="orbit" aria-hidden="true"><span></span></div>
+                    <h2 data-i18n="emptyTitle">No estimate yet</h2>
+                    <p data-i18n="emptyLead">The result stays on this page, so you can change one value and run it again.</p>
+                </div>
+                <div class="stage-result" id="stage-result" hidden>
+                    <p class="eyebrow" id="result-model"></p>
+                    <div class="result-layout">
+                        <div class="ring-wrap">
+                            <svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
+                                <circle cx="60" cy="60" r="52" class="ring-track"></circle>
+                                <circle cx="60" cy="60" r="52" class="ring-value" id="ring-value"></circle>
+                            </svg>
+                            <div class="ring-label">
+                                <strong id="result-percent">—</strong>
+                                <span data-i18n="successChance">chance of pregnancy</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h2 id="result-label">—</h2>
+                            <p id="result-detail"></p>
+                            <ul class="prob-list">
+                                <li><span data-i18n="successProb">Pregnancy</span><strong id="prob-success">—</strong></li>
+                                <li><span data-i18n="failureProb">No pregnancy</span><strong id="prob-failure">—</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="dossier" id="dossier">
+                <h2 data-i18n="dossierTitle">Data behind this model</h2>
+                <dl id="dossier-list"></dl>
+                <h3 data-i18n="drivers">Strongest signals</h3>
+                <ol class="drivers" id="drivers"></ol>
+                <p class="disclaimer" data-i18n="disclaimer">This is a statistical estimate from historical cycles, not a clinical decision.</p>
+            </aside>
+        </section>
+
+        <section class="view" id="view-batch" data-view-panel="batch" hidden>
+            <div class="batch-tools">
+                <form class="dropzone" id="batch-form">
+                    <label class="file-pick">
+                        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv">
+                        <span data-i18n="chooseFile">Choose a CSV or drop it here</span>
+                        <strong id="file-name"></strong>
+                    </label>
+                    <div>
+                        <h1 data-i18n="batchTitle">Score a CSV</h1>
+                        <p data-i18n="batchLead">Semicolon-separated file, comma decimals. Up to 1000 rows. Ages are required.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="primary" data-i18n="runBatch">Run batch</button>
+                        <a class="ghost" href="{{ url_for('download_template') }}" data-i18n="template">Download template</a>
+                    </div>
+                    <p class="form-error" id="batch-error" hidden></p>
+                </form>
+                <div class="batch-summary" id="batch-summary" hidden>
+                    <div><span data-i18n="rows">Rows</span><strong id="batch-total">0</strong></div>
+                    <div><span data-i18n="predictedSuccess">Predicted pregnancy</span><strong id="batch-success">0</strong></div>
+                    <div><span data-i18n="predictedFailure">Predicted none</span><strong id="batch-failure">0</strong></div>
+                    <div><span data-i18n="batchErrors">Could not score</span><strong id="batch-errors">0</strong></div>
+                </div>
+            </div>
+            <div class="batch-table-wrap" id="batch-table-wrap" hidden>
+                <div class="filter-row" role="group">
+                    <button type="button" class="chip is-active" data-filter="all" data-i18n="filterAll">All</button>
+                    <button type="button" class="chip" data-filter="1" data-i18n="filterSuccess">Pregnancy</button>
+                    <button type="button" class="chip" data-filter="0" data-i18n="filterFailure">No pregnancy</button>
+                </div>
+                <table class="batch-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="colRow">Row</th>
+                            <th data-i18n="wifeAge">Woman's age</th>
+                            <th data-i18n="husbandAge">Partner's age</th>
+                            <th data-i18n="colCall">Call</th>
+                            <th data-i18n="successChance">Chance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="batch-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="history" id="history-section" hidden>
+            <div class="form-head">
+                <h2 data-i18n="historyTitle">Recent cases</h2>
+                <button type="button" class="ghost" id="clear-history" data-i18n="clearHistory">Clear history</button>
+            </div>
+            <ul id="history-list"></ul>
+        </section>
+    </main>
+</div>
+
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="drawer" id="settings-drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="drawer-head">
+        <h2 id="settings-title" data-i18n="settingsTitle">Model</h2>
+        <button type="button" class="icon-button" id="close-settings" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+    <p class="drawer-lead" data-i18n="settingsLead">The active model is used for every new estimate and for batch scoring. Figures below come from that model.</p>
+    <div class="model-list" id="model-list" role="radiogroup"></div>
+</aside>
+<div class="toast" id="toast" hidden></div>
+{% endblock %}
